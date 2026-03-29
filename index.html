@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TajKomp - Магазин электроники</title>
+    <style>
+        :root {
+            --pd-red: #e02e24;
+            --bg: #f7f7f7;
+            --card: #ffffff;
+            --text: #333;
+            --border: #ddd;
+            --glow: rgba(224, 46, 36, 0.4);
+        }
+        [data-theme="dark"] {
+            --bg: #121212;
+            --card: #1e1e1e;
+            --text: #e0e0e0;
+            --border: #333;
+            --glow: rgba(255, 255, 255, 0.2);
+        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); padding-bottom: 80px; color: var(--text); transition: 0.3s; }
+        
+        header { background: var(--pd-red); color: white; padding: 10px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 10px var(--glow); }
+        .contacts-top { font-size: 0.8rem; margin-bottom: 5px; opacity: 0.9; }
+        .search-bar { padding: 8px; width: 90%; max-width: 400px; border-radius: 20px; border: none; outline: none; margin-top: 5px; background: white; color: black; }
+        
+        .categories { background: var(--card); display: flex; overflow-x: auto; padding: 10px; gap: 10px; border-bottom: 1px solid var(--border); }
+        .cat-btn { background: #eee; border: none; padding: 8px 15px; border-radius: 20px; white-space: nowrap; cursor: pointer; transition: 0.3s; color: #333; }
+        .cat-btn.active { background: var(--pd-red); color: white; box-shadow: 0 0 10px var(--pd-red); }
+
+        .product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
+        .card { background: var(--card); border-radius: 8px; overflow: hidden; position: relative; border: 1px solid var(--border); cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .card img { width: 100%; height: 140px; object-fit: contain; background: #fff; }
+        .card-info { padding: 10px; }
+        .current-price { color: var(--pd-red); font-size: 1.1rem; font-weight: bold; }
+        
+        .btn-main { background: var(--pd-red); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; }
+        .btn-main:hover { box-shadow: 0 0 15px var(--pd-red); transform: scale(1.02); }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 200; overflow-y: auto; }
+        .modal-content { background: var(--card); margin: 15px auto; padding: 25px; width: 90%; max-width: 500px; border-radius: 12px; position: relative; color: var(--text); }
+        .close-btn { position: absolute; top: 15px; right: 15px; font-size: 24px; cursor: pointer; background: var(--pd-red); color: white; border: none; width: 35px; height: 35px; border-radius: 50%; display: flex; justify-content: center; align-items: center; z-index: 210; }
+
+        #photo-full-view { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 300; justify-content: center; align-items: center; }
+        #photo-full-view img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: pointer; }
+
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; background: var(--bg); color: var(--text); }
+        
+        nav { position: fixed; bottom: 0; width: 100%; background: var(--card); display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid var(--border); z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
+        nav button { background: none; border: none; color: var(--text); cursor: pointer; font-size: 1.2rem; }
+        .details-img-container { display: flex; overflow-x: auto; gap: 10px; padding: 10px 0; }
+        .details-img-container img { height: 150px; border-radius: 8px; cursor: zoom-in; border: 1px solid var(--border); }
+        .history-item { border-bottom: 1px dashed var(--border); padding: 10px 0; font-size: 0.9rem; }
+    </style>
+</head>
+<body data-theme="light">
+
+<div id="photo-full-view" onclick="closePhoto()">
+    <button class="close-btn" style="top: 20px; right: 20px;">✕</button>
+    <img id="full-img-src" src="">
+</div>
+
+<header>
+    <div class="contacts-top">📞 +992 944 44 20 44 | +992 978 11 78 11</div>
+    <h2 style="margin:0;">TajKomp</h2>
+    <input type="text" id="searchInput" class="search-bar" placeholder="🔍 Поиск товаров..." oninput="renderShop()">
+    <button onclick="toggleTheme()" style="position:absolute; right:10px; top:35px; background:none; border:none; color:white; font-size:1.2rem;">🌓</button>
+</header>
+
+<div class="categories" id="cat-list">
+    <button class="cat-btn active" onclick="filterCat('all')">Все</button>
+    <button class="cat-btn" onclick="filterCat('Телефон')">Телефон</button>
+    <button class="cat-btn" onclick="filterCat('Ноутбуки')">Ноутбуки</button>
+    <button class="cat-btn" onclick="filterCat('Сборка ПК')">Сборка ПК</button>
+    <button class="cat-btn" onclick="filterCat('Аксесуари')">Аксесуари</button>
+    <button class="cat-btn" onclick="filterCat('Мышка Клавиатура')">Мышка Клавиатура</button>
+    <button class="cat-btn" onclick="filterCat('Wi-Fi Роутер')">Wi-Fi Роутер</button>
+    <button class="cat-btn" onclick="filterCat('Проекторы')">Проекторы</button>
+    <button class="cat-btn" onclick="filterCat('UPS Стабилизатор')">UPS Стабилизатор</button>
+    <button class="cat-btn" onclick="filterCat('Мониторы')">Мониторы</button>
+</div>
+
+<div class="product-grid" id="product-list"></div>
+
+<div id="product-details-view" class="modal">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeModals()">✕</button>
+        <div id="details-content"></div>
+    </div>
+</div>
+
+<div id="cart-view" class="modal">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeModals()">✕</button>
+        <h3>🛒 Корзина</h3>
+        <div id="cart-items-list" style="max-height: 200px; overflow-y: auto;"></div>
+        <h4 id="total-price-view"></h4>
+        <input type="text" id="order-name" placeholder="Ваше Имя">
+        <input type="text" id="order-phone" placeholder="Номер телефона">
+        <input type="text" id="order-address" placeholder="Адрес доставки">
+        <select id="order-delivery">
+            <option value="С доставкой">🚚 Курьерская доставка</option>
+            <option value="Самовывоз">🏪 Самовывоз</option>
+        </select>
+        <button class="btn-main" onclick="sendOrder()">ЗАКАЗАТЬ</button>
+    </div>
+</div>
+
+<div id="history-view" class="modal">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeModals()">✕</button>
+        <h3>📜 История ваших заказов</h3>
+        <div id="history-list"></div>
+    </div>
+</div>
+
+<div id="success-view" class="modal">
+    <div class="modal-content" style="text-align: center;">
+        <div style="font-size: 50px;">✅</div>
+        <h3>Ваш заказ принят!</h3>
+        <p>Спасибо, что выбрали <b>TajKomp</b>.</p>
+        <p>Мы свяжемся с вами в ближайшее время.</p>
+        <div style="background: var(--bg); padding: 10px; border-radius: 8px;">
+            Для быстрого ответа позвоните: <br> 
+            <a href="tel:+992978117811" style="color:var(--pd-red); font-weight:bold;">+992 978 11 78 11</a>
+        </div>
+        <button class="btn-main" style="margin-top:15px;" onclick="closeModals()">ПОНЯТНО</button>
+    </div>
+</div>
+
+<div id="admin-panel" class="modal">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeModals()">✕</button>
+        <h3>⚙️ Админка (admin777)</h3>
+        <div id="admin-items-list" style="max-height: 150px; overflow-y: auto; margin-bottom: 10px; border: 1px solid #eee;"></div>
+        <hr>
+        <input type="text" id="prod-title" placeholder="Название товара">
+        <input type="number" id="prod-price" placeholder="Цена">
+        <input type="text" id="prod-imgs" placeholder="Фото (ссылки через запятую)">
+        <textarea id="prod-desc" placeholder="Характеристики"></textarea>
+        <select id="prod-cat">
+            <option value="Телефон">Телефон</option>
+            <option value="Ноутбуки">Ноутбуки</option>
+            <option value="Сборка ПК">Сборка ПК</option>
+            <option value="Аксесуари">Аксесуари</option>
+            <option value="Мышка Клавиатура">Мышка Клавиатура</option>
+            <option value="Wi-Fi Роутер">Wi-Fi Роутер</option>
+            <option value="Проекторы">Проекторы</option>
+            <option value="UPS Стабилизатор">UPS Стабилизатор</option>
+            <option value="Мониторы">Мониторы</option>
+        </select>
+        <button class="btn-main" onclick="saveProduct()">ОПУБЛИКОВАТЬ В ОБЛАКО</button>
+    </div>
+</div>
+
+<nav>
+    <button onclick="filterCat('all')">🏠</button>
+    <button onclick="showCart()">🛒 <span id="cart-count">0</span></button>
+    <button onclick="showHistory()">📜</button>
+    <button onclick="checkAdmin()">⚙️</button>
+</nav>
+
+<script>
+    // --- НАСТРОЙКИ ---
+    const BOT_TOKEN = "8681756976:AAHIRkRSGduktZCfUeChoABowJ6VH8cwVlg";
+    const CHAT_ID = "8506743201";
+    const DB_URL = "https://tajkomp-243c6-default-rtdb.firebaseio.com/"; 
+
+    let products = [];
+    let cart = [];
+    let history = JSON.parse(localStorage.getItem('tajkomp_history')) || [];
+    let currentFilter = 'all';
+
+    // Загрузка товаров из Firebase
+    async function loadProducts() {
+        try {
+            const res = await fetch(`${DB_URL}/products.json`);
+            const data = await res.json();
+            products = data ? Object.values(data) : [];
+            renderShop();
+        } catch (e) { console.error("Ошибка загрузки"); }
+    }
+
+    function toggleTheme() {
+        const next = document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        document.body.setAttribute('data-theme', next);
+    }
+
+    function renderShop() {
+        const list = document.getElementById('product-list');
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        list.innerHTML = '';
+        let filtered = currentFilter === 'all' ? products : products.filter(p => p.category === currentFilter);
+        if(search) filtered = filtered.filter(p => p.title.toLowerCase().includes(search));
+        
+        filtered.forEach(p => {
+            const photos = p.imgs.split(',');
+            list.innerHTML += `
+                <div class="card" onclick="showProductDetails(${p.id})">
+                    <img src="${photos[0].trim() || 'https://via.placeholder.com/150'}">
+                    <div class="card-info">
+                        <div style="font-size:0.85rem; height:32px; overflow:hidden; font-weight:bold;">${p.title}</div>
+                        <div class="current-price">${p.price} с.</div>
+                        <button class="btn-main" style="padding:5px; margin-top:5px; font-size:0.8rem;" onclick="event.stopPropagation(); addToCart(${p.id})">🛒 В корзину</button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function showProductDetails(id) {
+        const p = products.find(i => i.id === id);
+        const photos = p.imgs.split(',').map(link => `<img src="${link.trim()}" onclick="openPhoto('${link.trim()}')">`).join('');
+        document.getElementById('details-content').innerHTML = `
+            <h3>${p.title}</h3>
+            <div class="details-img-container">${photos}</div>
+            <p style="color:var(--pd-red); font-weight:bold; font-size:1.2rem;">${p.price} сом.</p>
+            <div style="background:var(--bg); padding:10px; border-radius:8px; font-size:0.9rem; white-space:pre-wrap;">${p.desc || 'Нет описания'}</div>
+            <button class="btn-main" style="margin-top:15px;" onclick="addToCart(${p.id}); closeModals();">🛒 ДОБАВИТЬ В КОРЗИНУ</button>`;
+        document.getElementById('product-details-view').style.display = 'block';
+    }
+
+    function openPhoto(src) { document.getElementById('full-img-src').src = src; document.getElementById('photo-full-view').style.display = 'flex'; }
+    function closePhoto() { document.getElementById('photo-full-view').style.display = 'none'; }
+
+    function addToCart(id) {
+        cart.push(products.find(p => p.id === id));
+        document.getElementById('cart-count').innerText = cart.length;
+    }
+
+    function showCart() {
+        const list = document.getElementById('cart-items-list');
+        list.innerHTML = cart.map((i, idx) => `<div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>${i.title}</span><b>${i.price}с. <span onclick="removeFromCart(${idx})" style="color:red; cursor:pointer;">✕</span></b></div>`).join('');
+        const total = cart.reduce((a,b)=>a+Number(b.price), 0);
+        document.getElementById('total-price-view').innerText = `Итого: ${total} сом.`;
+        document.getElementById('cart-view').style.display = 'block';
+    }
+
+    function removeFromCart(idx) { cart.splice(idx, 1); showCart(); document.getElementById('cart-count').innerText = cart.length; }
+
+    async function sendOrder() {
+        const name = document.getElementById('order-name').value;
+        const phone = document.getElementById('order-phone').value;
+        const addr = document.getElementById('order-address').value;
+        const deliv = document.getElementById('order-delivery').value;
+        if(!name || !phone || cart.length === 0) return alert("Заполните данные!");
+
+        const total = cart.reduce((a,b)=>a+Number(b.price),0);
+        const orderInfo = { date: new Date().toLocaleString(), items: cart.map(i=>i.title).join(', '), total: total };
+        history.push(orderInfo);
+        localStorage.setItem('tajkomp_history', JSON.stringify(history));
+
+        let text = `📦 НОВЫЙ ЗАКАЗ TajKomp\n👤 ${name}\n📞 ${phone}\n📍 ${addr}\n🚚 ${deliv}\n🛒 Товары: ${orderInfo.items}\n💰 Сумма: ${total}с.`;
+        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(text)}`);
+        
+        cart = []; document.getElementById('cart-count').innerText = "0"; closeModals(); document.getElementById('success-view').style.display = 'block';
+    }
+
+    function showHistory() {
+        document.getElementById('history-list').innerHTML = history.length ? history.map(h => `<div class="history-item">📅 ${h.date}<br>📦 ${h.items}<br>💰 <b>${h.total}с.</b></div>`).join('') : "История пуста";
+        document.getElementById('history-view').style.display = 'block';
+    }
+
+    async function saveProduct() {
+        const pData = {
+            id: Date.now(),
+            title: document.getElementById('prod-title').value,
+            price: document.getElementById('prod-price').value,
+            imgs: document.getElementById('prod-imgs').value,
+            category: document.getElementById('prod-cat').value,
+            desc: document.getElementById('prod-desc').value
+        };
+        await fetch(`${DB_URL}/products/${pData.id}.json`, { method: 'PUT', body: JSON.stringify(pData) });
+        alert("Товар опубликован!"); loadProducts();
+    }
+
+    async function deleteProd(id) {
+        if(confirm("Удалить?")) {
+            await fetch(`${DB_URL}/products/${id}.json`, { method: 'DELETE' });
+            loadProducts();
+        }
+    }
+
+    function checkAdmin() {
+        if(prompt("Пароль:") === "admin777") {
+            document.getElementById('admin-items-list').innerHTML = products.map(p => `<div style="font-size:0.8rem; border-bottom:1px solid #eee; display:flex; justify-content:space-between; padding:5px;">${p.title} <span onclick="deleteProd(${p.id})" style="color:red; cursor:pointer;">🗑️</span></div>`).join('');
+            document.getElementById('admin-panel').style.display = 'block';
+        }
+    }
+
+    function filterCat(cat) { currentFilter = cat; document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.innerText === cat || (cat === 'all' && b.innerText === 'Все'))); renderShop(); }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+
+    loadProducts();
+</script>
+</body>
+</html>
